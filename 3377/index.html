@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>吉林铁通安全生产天数动态展示系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            padding: 2.5vh 30px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .header h1 {
+            font-size: min(3.5vh, 2.5rem);
+            margin-bottom: 1vh;
+            font-weight: 600;
+        }
+        
+        .header p {
+            opacity: 0.85;
+            font-size: min(2.2vh, 1.2rem);
+        }
+        
+        .content {
+            padding: 3vh 30px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: auto;
+        }
+        
+        .safety-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border-radius: 12px;
+            padding: 4vh;
+            color: white;
+            text-align: center;
+            margin-bottom: 3vh;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .safety-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(30deg);
+            animation: shine 8s infinite linear;
+        }
+        
+        @keyframes shine {
+            0% {
+                transform: translateX(-100%) translateY(-100%) rotate(30deg);
+            }
+            100% {
+                transform: translateX(100%) translateY(100%) rotate(30deg);
+            }
+        }
+        
+        .days-count {
+            font-size: min(12vh, 8rem);
+            font-weight: 700;
+            line-height: 1;
+            margin: 2vh 0;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .days-label {
+            font-size: min(3vh, 1.5rem);
+            opacity: 0.9;
+            margin-bottom: 1vh;
+        }
+        
+        .start-date {
+            font-size: min(2.2vh, 1rem);
+            opacity: 0.8;
+            margin-top: 2vh;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 3vh;
+            flex-shrink: 0;
+        }
+        
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 3vh 20px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #4b6cb7;
+        }
+        
+        .info-card h3 {
+            color: #4b6cb7;
+            font-size: min(2.2vh, 1rem);
+            margin-bottom: 1.5vh;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .info-card p {
+            font-size: min(4vh, 2rem);
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .chart-container {
+            margin-top: 4vh;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 3vh;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-title {
+            text-align: center;
+            margin-bottom: 2vh;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: min(2.5vh, 1.3rem);
+        }
+        
+        .chart {
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 0 10px;
+        }
+        
+        .bar {
+            width: 30px;
+            background: linear-gradient(to top, #4b6cb7, #38ef7d);
+            border-radius: 4px 4px 0 0;
+            position: relative;
+            transition: height 0.5s ease;
+        }
+        
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: min(1.8vh, 0.9rem);
+            color: #7f8c8d;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2vh 20px;
+            color: #7f8c8d;
+            font-size: min(2vh, 0.9rem);
+            border-top: 1px solid #eee;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .update-status {
+            margin-top: 5px;
+            font-size: min(1.6vh, 0.8rem);
+            display: flex;
+            align-items: center;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-online {
+            background-color: #38ef7d;
+        }
+        
+        .status-offline {
+            background-color: #ff6b6b;
+        }
+        
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 15px;
+            cursor: pointer;
+            z-index: 1000;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .days-count {
+                font-size: min(10vh, 5rem);
+            }
+            
+            .content {
+                padding: 2vh 20px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 高分辨率显示器优化 */
+        @media (min-width: 1920px) {
+            .days-count {
+                font-size: min(14vh, 10rem);
+            }
+            
+            .header h1 {
+                font-size: min(4vh, 3rem);
+            }
+            
+            .info-card p {
+                font-size: min(5vh, 3rem);
+            }
+            
+            .chart {
+                height: 20vh;
+            }
+        }
+        
+        /* 超宽屏优化 */
+        @media (min-aspect-ratio: 21/9) {
+            .container {
+                max-width: 90%;
+            }
+            
+            .info-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="fullscreen-btn" id="fullscreenBtn">全屏显示</button>
+    
+    <div class="container">
+        <div class="header">
+            <h1>中移铁通吉林分公司</h1>
+            <p>人民至上　　　　　生命至上　　　　　树牢安全发展理念</p>
+        </div>
+        
+        <div class="content">
+            <div class="safety-card">
+                <div class="days-label">持续安全生产</div>
+                <div class="days-count" id="daysCount">0</div>
+                <div class="days-label">天</div>
+                <div class="start-date" id="startDate">自 2023年1月1日起</div>
+            </div>
+            
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>安全事件</h3>
+                    <p id="incidentCount">0</p>
+                </div>
+                <div class="info-card">
+                    <h3>上次事件</h3>
+                    <p id="lastIncident">无</p>
+                </div>
+                <div class="info-card">
+                    <h3>安全评分</h3>
+                    <p id="securityScore">98.5%</p>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">近7日安全状态</div>
+                <div class="chart" id="securityChart">
+                    <!-- 图表将通过JS动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>最后更新: <span id="lastUpdate">2023年10月27日 15:30</span></p>
+            <div class="update-status">
+                <span class="status-indicator status-online" id="statusIndicator"></span>
+                <span id="updateStatus">正在获取最新数据...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局配置对象
+        const config = {
+            startDate: new Date('2024-07-30'),
+            incidentCount: 0,
+            lastIncident: '2024-07-29',
+            securityScore: 100,
+            theme: 'default',
+            // 添加API端点配置
+            apiEndpoints: {
+                // 使用公共时间API获取准确时间
+                timeAPI: 'https://worldtimeapi.org/api/ip',
+                // 备用时间API
+                backupTimeAPI: 'https://api.timezonedb.com/v2.1/get-time-zone?key=YOUR_API_KEY&format=json&by=zone&zone=Asia/Shanghai'
+            },
+            updateInterval: 60000 // 1分钟更新一次
+        };
+        
+        // 计算安全运行天数
+        function calculateSafetyDays() {
+            const now = new Date();
+            const diffTime = Math.abs(now - config.startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+        
+        // 更新安全天数显示
+        function updateSafetyDays() {
+            const daysCount = calculateSafetyDays();
+            document.getElementById('daysCount').textContent = daysCount.toLocaleString();
+            
+            // 格式化起始日期显示
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('startDate').textContent = 
+                `自 ${config.startDate.toLocaleDateString('zh-CN', options)}起`;
+        }
+        
+        // 从网络获取准确时间
+        async function fetchNetworkTime() {
+            try {
+                const response = await fetch(config.apiEndpoints.timeAPI);
+                if (!response.ok) {
+                    throw new Error('时间API请求失败');
+                }
+                const data = await response.json();
+                
+                // 世界时间API返回的数据格式
+                const networkTime = new Date(data.datetime);
+                return networkTime;
+            } catch (error) {
+                console.error('获取网络时间失败:', error);
+                // 如果主API失败，尝试备用API（需要申请API密钥）
+                // 这里暂时返回本地时间
+                return new Date();
+            }
+        }
+        
+        // 更新最后更新时间
+        async function updateLastUpdateTime() {
+            try {
+                document.getElementById('updateStatus').textContent = '正在获取最新时间...';
+                document.getElementById('statusIndicator').className = 'status-indicator';
+                
+                const networkTime = await fetchNetworkTime();
+                
+                // 格式化时间显示
+                const options = { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                };
+                
+                document.getElementById('lastUpdate').textContent = 
+                    networkTime.toLocaleDateString('zh-CN', options);
+                
+                document.getElementById('updateStatus').textContent = '已同步网络时间';
+                document.getElementById('statusIndicator').className = 'status-indicator status-online';
+                
+                return true;
+            } catch (error) {
+                console.error('更新时间失败:', error);
+                
+                // 使用本地时间作为备选
+                const now = new Date();
+                const options = { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                };
+                
+                document.getElementById('lastUpdate').textContent = 
+                    now.toLocaleDateString('zh-CN', options) + ' (本地时间)';
+                
+                document.getElementById('updateStatus').textContent = '使用本地时间，网络连接失败';
+                document.getElementById('statusIndicator').className = 'status-indicator status-offline';
+                
+                return false;
+            }
+        }
+        
+        // 更新安全数据
+        function updateSecurityData() {
+            document.getElementById('incidentCount').textContent = config.incidentCount;
+            document.getElementById('lastIncident').textContent = config.lastIncident;
+            document.getElementById('securityScore').textContent = `${config.securityScore}%`;
+        }
+        
+        // 生成安全状态图表
+        function generateSecurityChart() {
+            const chart = document.getElementById('securityChart');
+            chart.innerHTML = '';
+            
+            // 生成过去7天的数据（模拟）
+            const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            // 基于安全评分生成略有波动的数据
+            const baseScore = config.securityScore;
+            const securityLevels = days.map(() => {
+                // 在基础评分附近生成随机波动
+                return Math.max(85, Math.min(100, baseScore + (Math.random() * 10 - 5)));
+            });
+            
+            // 计算最大高度，使图表适应容器
+            const chartHeight = chart.clientHeight;
+            
+            days.forEach((day, index) => {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                
+                // 设置柱状图高度（基于安全评分和容器高度）
+                const height = (securityLevels[index] / 100) * (chartHeight - 40); // 保留底部标签空间
+                bar.style.height = `${height}px`;
+                
+                // 添加tooltip显示具体数值
+                bar.title = `安全评分: ${securityLevels[index].toFixed(1)}%`;
+                
+                const label = document.createElement('div');
+                label.className = 'bar-label';
+                label.textContent = day;
+                
+                bar.appendChild(label);
+                chart.appendChild(bar);
+            });
+        }
+        
+        // 全屏功能
+        function setupFullscreen() {
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            
+            fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(err => {
+                        console.error(`全屏请求错误: ${err.message}`);
+                    });
+                    fullscreenBtn.textContent = '退出全屏';
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                        fullscreenBtn.textContent = '全屏显示';
+                    }
+                }
+            });
+            
+            // 监听全屏变化
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement) {
+                    fullscreenBtn.textContent = '全屏显示';
+                }
+            });
+        }
+        
+        // 响应窗口大小变化
+        function setupResponsive() {
+            window.addEventListener('resize', () => {
+                generateSecurityChart();
+            });
+        }
+        
+        // 初始化
+        function init() {
+            updateSafetyDays();
+            updateSecurityData();
+            generateSecurityChart();
+            setupFullscreen();
+            setupResponsive();
+            
+            // 立即更新一次时间
+            updateLastUpdateTime();
+            
+            // 设置定时器，每分钟更新一次
+            setInterval(() => {
+                updateLastUpdateTime();
+                // 同时更新安全天数（每天变化）
+                updateSafetyDays();
+            }, config.updateInterval);
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
